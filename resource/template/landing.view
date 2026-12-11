@@ -1,0 +1,7 @@
+@extend("base.view")
+
+div [section: "body"] {
+    class: "container text-center",
+    h1 {text: title}
+    p {text: description}
+}

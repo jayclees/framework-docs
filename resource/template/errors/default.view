@@ -1,0 +1,10 @@
+@extend("base.view")
+
+div [section: "body"] {
+    h1 {
+        text: "Error occurred (" + code + ")",
+    }
+    p {
+        text: message,
+    }
+}

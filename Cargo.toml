@@ -6,7 +6,6 @@ edition = "2024"
 [dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 async-trait = "0.1.89"
-minijinja = "2.21.0"
 serde = { version = "1.0.228", features = ["derive"] }
 sea-orm = {
     version = "2.0.0-rc",
@@ -15,7 +14,9 @@ sea-orm = {
 dotenvy = "0.15.7"
 markdown = "1.0.0"
 sturdy = { path = "framework" }
+chrono = "0.4.45"
+reqwest = { version = "0.13", features = ["json"] }
 
 [workspace]
 resolver = "3"
-members = [".", "dev-server", "migration"]
+members = [".", "framework", "dev-server", "migration"]

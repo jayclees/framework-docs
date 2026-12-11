@@ -1,10 +1,11 @@
 use crate::AppState;
 use async_trait::async_trait;
-use markdown::{to_html_with_options, CompileOptions, Options};
-use minijinja::context;
+use chrono::{DateTime, Utc};
+use markdown::{CompileOptions, Options, to_html_with_options};
+use sea_orm::sea_query::prelude::serde_json::json;
 use serde::Serialize;
-use std::fs::read_to_string;
-use sturdy::action::{text, Action, Responsable};
+use std::fs::{metadata, read_to_string};
+use sturdy::action::{Action, Response};
 use sturdy::app::App;
 use sturdy::http::error::HttpError;
 use sturdy::http::request::HttpRequest;
@@ -35,21 +36,21 @@ impl StandardPage {
 
 #[async_trait]
 impl Action for StandardPage {
-    async fn handle(
-        &self,
-        app: &App,
-        _request: HttpRequest,
-    ) -> Result<Box<dyn Responsable>, HttpError> {
-        let result = app.template(
-            &self.template,
-            Some(context! {
-                title => self.seo.0,
-                description => self.seo.1,
-            }),
-        );
+    async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, HttpError> {
+        let result = app
+            .template(
+                &self.template,
+                Some(json!({
+                    "title": self.seo.0,
+                    "description": self.seo.1,
+                })),
+            )
+            .await;
+
+        // dbg!(&result);
 
         match result {
-            Ok(template) => text(template),
+            Ok(html) => Ok(Response::html(html)),
             Err(error) => Err(HttpError::new(500, error.to_string())),
         }
     }
@@ -62,23 +63,21 @@ pub struct DocIndexPage {
 
 #[async_trait]
 impl Action for DocIndexPage {
-    async fn handle(
-        &self,
-        app: &App,
-        _request: HttpRequest,
-    ) -> Result<Box<dyn Responsable>, HttpError> {
+    async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, HttpError> {
         let mut doc_pages = &app.state::<AppState>().doc_pages_vec();
-        let result = app.template(
-            "docs/index.html",
-            Some(context! {
-                doc_pages,
-                title => self.seo.0,
-                description => self.seo.1,
-            }),
-        );
+        let result = app
+            .template(
+                "docs/index.html",
+                Some(json!({
+                    "doc_pages": doc_pages,
+                    "title": self.seo.0,
+                    "description": self.seo.1,
+                })),
+            )
+            .await;
 
         match result {
-            Ok(template) => text(template),
+            Ok(template) => Ok(Response::html(template)),
             Err(error) => Err(HttpError::new(500, error.to_string())),
         }
     }
@@ -95,13 +94,11 @@ pub struct DocPage {
 
 #[async_trait]
 impl Action for DocPage {
-    async fn handle(
-        &self,
-        app: &App,
-        _request: HttpRequest,
-    ) -> Result<Box<dyn Responsable>, HttpError> {
-        let mut doc_pages = &app.state::<AppState>().doc_pages_vec();
-        let md = read_to_string(format!("resource/template/docs/md/{}", self.md_template));
+    async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, HttpError> {
+        let doc_pages = &app.state::<AppState>().doc_pages_vec();
+        let path = format!("resource/template/docs/md/{}", self.md_template);
+        let md = read_to_string(&path);
+        let modified: DateTime<Utc> = metadata(path).unwrap().modified().unwrap().into();
 
         match md {
             Ok(md) => {
@@ -116,16 +113,19 @@ impl Action for DocPage {
                     },
                 )
                 .unwrap();
-                let result = app.template(
-                    "docs/show.html",
-                    Some(context!(
-                        doc_pages,
-                        content => html,
-                    )),
-                );
+                let result = app
+                    .template(
+                        "docs/show.html",
+                        Some(json!({
+                            "doc_pages": doc_pages,
+                            "content": html,
+                            "last_updated": modified
+                        })),
+                    )
+                    .await;
 
                 match result {
-                    Ok(rendered) => text(rendered),
+                    Ok(rendered) => Ok(Response::html(rendered)),
                     Err(error) => Err(HttpError::new(500, error.to_string())),
                 }
             }

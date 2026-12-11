@@ -23,9 +23,7 @@ async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     // You may set this using `cargo run -- --host=0.0.0.0 --port=8080`
     let cli_args = Registry::default().parse(env::args().skip(1).collect())?;
     let state = AppState::init();
-    let router = Router::new(|router| {
-        register_routes(&state, router);
-    });
+    let router = Router::new(register_routes);
     let addr = format!("{}:{}", cli_args.host(), cli_args.port());
     let app = Builder::new(root, cli_args)
         .listen(addr)

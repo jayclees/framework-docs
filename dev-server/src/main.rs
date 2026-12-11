@@ -1,4 +1,3 @@
-use notify::Watcher;
 use notify_types::event::EventKind;
 use std::env;
 use std::net::ToSocketAddrs;
@@ -6,8 +5,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 use tokio::sync::Mutex;
-use watchexec::action::ActionHandler;
 use watchexec::Watchexec;
+use watchexec::action::ActionHandler;
 use watchexec_events::Tag;
 use watchexec_signals::Signal;
 use watchexec_supervisor::command::{Command, Program};
@@ -74,7 +73,9 @@ async fn main() {
                 {
                     // Filter for change to .rs files in ../src/
                     let path = path.to_str().unwrap();
-                    if path.ends_with(".rs") || path.contains("resource/template") {
+                    if
+                    /*path.ends_with(".rs") ||*/
+                    path.contains("resource/template") {
                         let arc = last_reloaded.clone();
                         let mut time = arc.lock().await;
                         let elapsed = time.elapsed().expect("Failed to get elapsed time");
