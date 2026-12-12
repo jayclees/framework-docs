@@ -59,8 +59,8 @@ async fn main() {
                         return match kind {
                             EventKind::Create(_)
                             | EventKind::Modify(_)
-                            | EventKind::Remove(_)
-                            | EventKind::Other => true,
+                            | EventKind::Remove(_) => true,
+                            // | EventKind::Other => true,
                             _ => false,
                         };
                     };
@@ -73,14 +73,11 @@ async fn main() {
                 {
                     // Filter for change to .rs files in ../src/
                     let path = path.to_str().unwrap();
-                    if
-                    /*path.ends_with(".rs") ||*/
-                    path.contains("resource/template") {
+                    if path.ends_with(".rs") {
                         let arc = last_reloaded.clone();
                         let mut time = arc.lock().await;
                         let elapsed = time.elapsed().expect("Failed to get elapsed time");
                         if elapsed > Duration::new(0, 1000000 * 10) {
-                            dbg!(&path);
                             *time = SystemTime::now();
                             let r#type = match kind {
                                 EventKind::Create(_) => "Create",
@@ -126,7 +123,7 @@ async fn main() {
     })
     .unwrap();
 
-    wx.config.pathset([app_root]);
+    wx.config.pathset([app_root.join("src")]);
     wx.main().await.unwrap().unwrap();
 
     job.delete_now().await;
@@ -135,7 +132,7 @@ async fn main() {
 
 /// If running in Docker container, bind to 0.0.0.0, else bind to 127.0.0.1.
 fn resolve_host_url() -> String {
-    if let Ok(_) = env::var("IS_DOCKER") {
+    if env::var("IS_DOCKER").is_ok() {
         "0.0.0.0".to_owned()
     } else {
         "127.0.0.1".to_owned()
