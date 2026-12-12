@@ -1,10 +1,14 @@
-@extend("base.view")
+@extend("layout/base.view")
 
 div [section: "body"] {
-    h1 {
-        text: "Error occurred (" + code + ")",
-    }
-    p {
-        text: message,
+    class: "h-100 d-flex justify-content-center align-items-center",
+    div {
+        class: "text-center",
+        h1 {
+            text: "Error occurred (" + code + ")",
+        }
+        p {
+            text: message,
+        }
     }
 }

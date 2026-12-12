@@ -1,4 +1,4 @@
-@extend("base.view")
+@extend("layout/base.view")
 
 div [section: "body"] {
     class: "container text-center",

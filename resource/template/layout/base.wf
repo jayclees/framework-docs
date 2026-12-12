@@ -1,8 +1,0 @@
-App {
-    head [slot: "head"] {
-        title { text: title },
-    }
-    body [slot: "body"] {
-        @yield("body")
-    }
-}
