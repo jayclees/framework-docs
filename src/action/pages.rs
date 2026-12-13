@@ -5,10 +5,11 @@ use markdown::{CompileOptions, Options, to_html_with_options};
 use sea_orm::sea_query::prelude::serde_json::json;
 use serde::Serialize;
 use std::fs::{metadata, read_to_string};
-use sturdy::action::{Action, Response};
+use sturdy::action::Action;
 use sturdy::app::App;
 use sturdy::http::error::HttpError;
 use sturdy::http::request::HttpRequest;
+use sturdy::http::response::Response;
 
 #[derive(Debug, Clone)]
 pub struct StandardPage {
@@ -39,15 +40,15 @@ impl Action for StandardPage {
     async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, HttpError> {
         let result = app
             .template(
-                &self.template,
+                self.template,
                 Some(json!({
-                    "title": self.seo.0,
-                    "description": self.seo.1,
+                    "seo": {
+                        "title": self.seo.0,
+                        "description": self.seo.1,
+                    },
                 })),
             )
             .await;
-
-        // dbg!(&result);
 
         match result {
             Ok(html) => Ok(Response::html(html)),
@@ -64,7 +65,7 @@ pub struct DocIndexPage {
 #[async_trait]
 impl Action for DocIndexPage {
     async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, HttpError> {
-        let mut doc_pages = &app.state::<AppState>().doc_pages_vec();
+        let doc_pages = &app.state::<AppState>().doc_pages_vec();
         let result = app
             .template(
                 "docs/index.html",

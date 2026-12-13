@@ -1,7 +1,7 @@
 nav {
     class: "navbar md:navbar-expand bg-1",
     div {
-        class: "container-fluid",
+        class: "container",
         a {
             class: "navbar-brand",
             href: "#",
@@ -97,28 +97,6 @@ nav {
                             class: "nav-link disabled",
                             aria-disabled: "true",
                             @text("Disabled")
-                        }
-                    }
-                }
-                form {
-                    class: "hstack gap-2",
-                    role: "search",
-                    input {
-                        class: "form-control",
-                        type: "search",
-                        placeholder: "Search",
-                        aria-label: "Search",
-                    }
-                    button {
-                        class: "btn-solid btn-icon theme-secondary",
-                        type: "submit",
-                        svg {
-                            class: "bi",
-                            width: "16",
-                            height: "16",
-                            use {
-                                href: "#search",
-                            }
                         }
                     }
                 }

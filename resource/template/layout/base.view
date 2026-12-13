@@ -1,4 +1,4 @@
-@html("<!doctype html>")
+@raw("<!doctype html>")
 html {
     lang: "en",
     data-bs-theme: "dark",
@@ -23,6 +23,7 @@ html {
         class: "h-100",
 
         @include("layout/partial/navbar.view")
+
         @yield("body")
 
         script {
@@ -31,5 +32,7 @@ html {
              integrity: "sha384-+PW0IDVGGwmpaBQvcXY+W0BcpHpITFB3dSfSoGvDdHtLbrLpSbpGcvtQRM/BJpz+",
              crossorigin: "anonymous"
         }
+
+        script { src: "/hello.js", type: "module" }
     }
 }
