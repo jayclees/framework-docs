@@ -1,6 +1,5 @@
 use notify_types::event::EventKind;
 use std::env;
-use std::net::ToSocketAddrs;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -20,7 +19,6 @@ async fn main() {
     // todo target/debug/binary file for changes, and restart
     // todo the app server with near zero downtime.
     let host = resolve_host_url();
-    let vite_url = resolve_vite_url();
     let dev_server_root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let app_root = dev_server_root.join("..").canonicalize().unwrap();
     let (job, task) = start_job(Arc::new(Command {
@@ -29,14 +27,12 @@ async fn main() {
             args: vec![
                 "-c".to_owned(),
                 format!(
-                    "cd {} && cargo run -- --host={} --port=3000 --vite-url={}",
+                    "cd {} && cargo run -- --host={} --port=3000",
                     app_root.display(),
                     host,
-                    vite_url
                 ),
             ],
-        }
-        .into(),
+        },
         options: Default::default(),
     }));
     let last_reloaded = Arc::new(Mutex::new(SystemTime::now()));
@@ -57,9 +53,9 @@ async fn main() {
                 let kind_result = event.tags.iter().find(|tag: &&Tag| {
                     if let Tag::FileEventKind(kind) = tag {
                         return match kind {
-                            EventKind::Create(_)
-                            | EventKind::Modify(_)
-                            | EventKind::Remove(_) => true,
+                            EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_) => {
+                                true
+                            }
                             // | EventKind::Other => true,
                             _ => false,
                         };
@@ -104,13 +100,15 @@ async fn main() {
 
             // If Ctrl-C is received, quit.
             // Important: do not remove otherwise you will not be able to quit
-            let stop_signal = action.signals().find(|sig| match sig {
-                Signal::ForceStop
-                | Signal::Interrupt
-                | Signal::Quit
-                | Signal::Terminate
-                | Signal::Custom(_) => true,
-                _ => false,
+            let stop_signal = action.signals().find(|sig| {
+                matches!(
+                    sig,
+                    Signal::ForceStop
+                        | Signal::Interrupt
+                        | Signal::Quit
+                        | Signal::Terminate
+                        | Signal::Custom(_)
+                )
             });
             if stop_signal.is_some() {
                 println!("Gracefully shutting down...");
@@ -123,7 +121,8 @@ async fn main() {
     })
     .unwrap();
 
-    wx.config.pathset([app_root.join("src")]);
+    wx.config
+        .pathset([app_root.join("src"), app_root.join("framework/src")]);
     wx.main().await.unwrap().unwrap();
 
     job.delete_now().await;
@@ -132,21 +131,8 @@ async fn main() {
 
 /// If running in Docker container, bind to 0.0.0.0, else bind to 127.0.0.1.
 fn resolve_host_url() -> String {
-    if env::var("IS_DOCKER").is_ok() {
-        "0.0.0.0".to_owned()
-    } else {
-        "127.0.0.1".to_owned()
+    match env::var("IS_DOCKER").is_ok() {
+        true => "0.0.0.0".to_owned(),
+        false => "127.0.0.1".to_owned(),
     }
-}
-
-/// Attempt to resolve the Vite server in Docker network, if it
-/// fails, assume 127.0.0.1:5173 which is the Vite default.
-fn resolve_vite_url() -> String {
-    let addrs_iter = "node:5173".to_socket_addrs();
-    let vite_url = if let Ok(mut iter) = addrs_iter {
-        iter.next().unwrap().to_string()
-    } else {
-        "127.0.0.1:5173".to_owned()
-    };
-    vite_url
 }
