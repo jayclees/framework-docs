@@ -2,12 +2,13 @@ use crate::AppState;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use markdown::{CompileOptions, Options, to_html_with_options};
+use reqwest::StatusCode;
 use sea_orm::sea_query::prelude::serde_json::json;
 use serde::Serialize;
 use std::fs::{metadata, read_to_string};
 use sturdy::action::Action;
 use sturdy::app::App;
-use sturdy::http::error::HttpError;
+use sturdy::http::error::ErrorKind;
 use sturdy::http::request::HttpRequest;
 use sturdy::http::response::Response;
 
@@ -37,7 +38,7 @@ impl StandardPage {
 
 #[async_trait]
 impl Action for StandardPage {
-    async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, HttpError> {
+    async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, ErrorKind> {
         let result = app
             .template(
                 self.template,
@@ -52,7 +53,10 @@ impl Action for StandardPage {
 
         match result {
             Ok(html) => Ok(Response::html(html)),
-            Err(error) => Err(HttpError::new(500, error.to_string())),
+            Err(error) => Err(ErrorKind::http(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Some(error.to_string()),
+            )),
         }
     }
 }
@@ -64,7 +68,7 @@ pub struct DocIndexPage {
 
 #[async_trait]
 impl Action for DocIndexPage {
-    async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, HttpError> {
+    async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, ErrorKind> {
         let doc_pages = &app.state::<AppState>().doc_pages_vec();
         let result = app
             .template(
@@ -79,7 +83,10 @@ impl Action for DocIndexPage {
 
         match result {
             Ok(template) => Ok(Response::html(template)),
-            Err(error) => Err(HttpError::new(500, error.to_string())),
+            Err(error) => Err(ErrorKind::http(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Some(error.to_string()),
+            )),
         }
     }
 }
@@ -95,7 +102,7 @@ pub struct DocPage {
 
 #[async_trait]
 impl Action for DocPage {
-    async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, HttpError> {
+    async fn handle(&self, app: &App, _request: HttpRequest) -> Result<Response, ErrorKind> {
         let doc_pages = &app.state::<AppState>().doc_pages_vec();
         let path = format!("resource/template/docs/md/{}", self.md_template);
         let md = read_to_string(&path);
@@ -127,10 +134,16 @@ impl Action for DocPage {
 
                 match result {
                     Ok(rendered) => Ok(Response::html(rendered)),
-                    Err(error) => Err(HttpError::new(500, error.to_string())),
+                    Err(error) => Err(ErrorKind::http(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        Some(error.to_string()),
+                    )),
                 }
             }
-            Err(error) => Err(HttpError::new(404, error.to_string())),
+            Err(error) => Err(ErrorKind::http(
+                StatusCode::NOT_FOUND,
+                Some(error.to_string()),
+            )),
         }
     }
 }

@@ -4,7 +4,8 @@ main [section: "body"] {
     class: "container py-5",
     h1 { @text("Sturdy Framework") }
     p { @text("A New Framework Designed For The Modern Web.") }
-    a { class: "theme-primary btn-outline", @text("Get Started") }
+    //RouterLink { href: "/about", class: "theme-primary btn-outline", @text("Get Started") }
+    button { type: "button", class: "theme-primary btn-solid btn-styled", @text(counter) }
     h2 { @text("Features") }
     ul {
         li { @text("Full-featured routing system.") }

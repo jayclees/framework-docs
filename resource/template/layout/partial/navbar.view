@@ -65,9 +65,7 @@ nav {
                             type: "button",
                             data-bs-toggle: "menu",
                             aria-expanded: "false",
-                            @text("
-                    Menu
-                ")
+                            @text("Menu")
                         }
                         div {
                             class: "menu",
